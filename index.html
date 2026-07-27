@@ -8,504 +8,348 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: 'Nunito', sans-serif; background: #FFF7EA; color: #4A3F35; }
+  * {{ box-sizing: border-box; }}
+  body {{ margin: 0; font-family: 'Nunito', sans-serif; background: #FFF7EA; color: #4A3F35; }}
 </style>
 </head>
 <body>
 <div id="root"></div>
-
-<script type="text/babel" data-presets="react">
-const { useState, useEffect, useRef, useCallback } = React;
-
-const COLORS = [
-  { id: "oro", label: "Oro", hex: "#F5B301" },
-  { id: "rosa", label: "Rosa", hex: "#FF6F91" },
-  { id: "turchese", label: "Turchese", hex: "#2BB8AE" },
-  { id: "viola", label: "Viola", hex: "#8B6FE8" },
-  { id: "corallo", label: "Corallo", hex: "#FF6B4A" },
-];
-
-const emptyData = { charts: [], history: [] };
-const SETTINGS_KEY = "starchart_settings_v1";
-
-function colorOf(id) {
-  return (COLORS.find((c) => c.id === id) || COLORS[0]).hex;
-}
-function uid() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
-function formatDate(iso) {
-  const d = new Date(iso);
-  return (
-    d.toLocaleDateString("it-IT", { day: "numeric", month: "short" }) +
-    " · " +
-    d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })
-  );
-}
-function makeCells(n) {
-  return Array.from({ length: n }).map(() => ({ id: uid(), task: "", done: false }));
-}
-
-function loadSettings() {
-  try {
-    const raw = window.localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (e) {
-    return null;
+<script>
+(() => {
+  const { useState, useEffect, useRef, useCallback } = React;
+  const COLORS = [
+    { id: "oro", label: "Oro", hex: "#F5B301" },
+    { id: "rosa", label: "Rosa", hex: "#FF6F91" },
+    { id: "turchese", label: "Turchese", hex: "#2BB8AE" },
+    { id: "viola", label: "Viola", hex: "#8B6FE8" },
+    { id: "corallo", label: "Corallo", hex: "#FF6B4A" }
+  ];
+  const emptyData = { charts: [], history: [] };
+  const SETTINGS_KEY = "starchart_settings_v1";
+  function colorOf(id) {
+    return (COLORS.find((c) => c.id === id) || COLORS[0]).hex;
   }
-}
-function saveSettings(settings) {
-  try {
-    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch (e) {}
-}
-
-async function fetchRemote(appUrl, code) {
-  const res = await fetch(`${appUrl}?code=${encodeURIComponent(code)}`);
-  const json = await res.json();
-  if (json && json.error) throw new Error(json.error);
-  return json;
-}
-async function saveRemote(appUrl, code, data) {
-  const res = await fetch(appUrl, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ code, data }),
-  });
-  const json = await res.json();
-  if (json && json.error) throw new Error(json.error);
-}
-
-function Confetti({ pieces }) {
-  if (!pieces.length) return null;
-  return (
-    <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 100, overflow: "hidden" }}>
-      {pieces.map((p) => (
-        <div
-          key={p.key}
-          style={{
-            position: "absolute",
-            left: p.left + "%",
-            top: "-5%",
-            width: p.size,
-            height: p.size * 1.4,
-            background: p.color,
-            borderRadius: p.round ? "50%" : "3px",
-            transform: `rotate(${p.rotate}deg)`,
-            animation: `confetti-fall ${p.duration}s ease-in ${p.delay}s forwards`,
-            opacity: 0.95,
-          }}
-        />
-      ))}
-      <style>{`
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString("it-IT", { day: "numeric", month: "short" }) + " \xB7 " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  }
+  function makeCells(n) {
+    return Array.from({ length: n }).map(() => ({ id: uid(), task: "", done: false }));
+  }
+  function loadSettings() {
+    try {
+      const raw = window.localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+  function saveSettings(settings) {
+    try {
+      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch (e) {
+    }
+  }
+  async function fetchRemote(appUrl, code) {
+    const res = await fetch(`${appUrl}?code=${encodeURIComponent(code)}`);
+    const json = await res.json();
+    if (json && json.error) throw new Error(json.error);
+    return json;
+  }
+  async function saveRemote(appUrl, code, data) {
+    const res = await fetch(appUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ code, data })
+    });
+    const json = await res.json();
+    if (json && json.error) throw new Error(json.error);
+  }
+  function Confetti({ pieces }) {
+    if (!pieces.length) return null;
+    return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, pointerEvents: "none", zIndex: 100, overflow: "hidden" } }, pieces.map((p) => /* @__PURE__ */ React.createElement(
+      "div",
+      {
+        key: p.key,
+        style: {
+          position: "absolute",
+          left: p.left + "%",
+          top: "-5%",
+          width: p.size,
+          height: p.size * 1.4,
+          background: p.color,
+          borderRadius: p.round ? "50%" : "3px",
+          transform: `rotate(${p.rotate}deg)`,
+          animation: `confetti-fall ${p.duration}s ease-in ${p.delay}s forwards`,
+          opacity: 0.95
+        }
+      }
+    )), /* @__PURE__ */ React.createElement("style", null, `
         @keyframes confetti-fall {
           0% { transform: translateY(0) rotate(0deg); opacity: 1; }
           100% { transform: translateY(110vh) rotate(540deg); opacity: 0.3; }
         }
-      `}</style>
-    </div>
-  );
-}
-
-function StarIcon({ done, hex, size = 26 }) {
-  return (
-    <span style={{ fontSize: size, lineHeight: 1, filter: done ? "none" : "grayscale(1) opacity(0.45)" }}>
-      ⭐
-    </span>
-  );
-}
-
-function App() {
-  const [data, setData] = useState(emptyData);
-  const [tab, setTab] = useState("corso");
-  const [confetti, setConfetti] = useState([]);
-  const [showForm, setShowForm] = useState(false);
-  const [saveError, setSaveError] = useState(false);
-  const [initError, setInitError] = useState("");
-  const [refreshing, setRefreshing] = useState(false);
-
-  const [settings, setSettings] = useState(null);
-  const [setupUrl, setSetupUrl] = useState("");
-  const [setupCode, setSetupCode] = useState("");
-  const [connecting, setConnecting] = useState(false);
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
-
-  const [prizeName, setPrizeName] = useState("");
-  const [prizeStars, setPrizeStars] = useState(1);
-  const [prizeColor, setPrizeColor] = useState(COLORS[0].id);
-
-  const dataRef = useRef(data);
-  dataRef.current = data;
-  const settingsRef = useRef(null);
-
-  useEffect(() => {
-    try { document.title = "La nostra Star Chart"; } catch (e) {}
-  }, []);
-
-  useEffect(() => {
-    const saved = loadSettings();
-    if (saved && saved.appUrl && saved.code) {
-      setSettings(saved);
-      settingsRef.current = saved;
-    }
-    setSettingsLoaded(true);
-  }, []);
-
-  const loadFromRemote = useCallback(async (s, showSpinner) => {
-    if (showSpinner) setRefreshing(true);
-    try {
-      const remote = await fetchRemote(s.appUrl, s.code);
-      setData({ ...emptyData, ...remote });
+      `));
+  }
+  function StarIcon({ done, hex, size = 26 }) {
+    return /* @__PURE__ */ React.createElement("span", { style: { fontSize: size, lineHeight: 1, filter: done ? "none" : "grayscale(1) opacity(0.45)" } }, "\u2B50");
+  }
+  function App() {
+    const [data, setData] = useState(emptyData);
+    const [tab, setTab] = useState("corso");
+    const [confetti, setConfetti] = useState([]);
+    const [showForm, setShowForm] = useState(false);
+    const [saveError, setSaveError] = useState(false);
+    const [initError, setInitError] = useState("");
+    const [refreshing, setRefreshing] = useState(false);
+    const [settings, setSettings] = useState(null);
+    const [setupUrl, setSetupUrl] = useState("");
+    const [setupCode, setSetupCode] = useState("");
+    const [connecting, setConnecting] = useState(false);
+    const [settingsLoaded, setSettingsLoaded] = useState(false);
+    const [prizeName, setPrizeName] = useState("");
+    const [prizeStars, setPrizeStars] = useState(1);
+    const [prizeColor, setPrizeColor] = useState(COLORS[0].id);
+    const dataRef = useRef(data);
+    dataRef.current = data;
+    const settingsRef = useRef(null);
+    useEffect(() => {
+      try {
+        document.title = "La nostra Star Chart";
+      } catch (e) {
+      }
+    }, []);
+    useEffect(() => {
+      const saved = loadSettings();
+      if (saved && saved.appUrl && saved.code) {
+        setSettings(saved);
+        settingsRef.current = saved;
+      }
+      setSettingsLoaded(true);
+    }, []);
+    const loadFromRemote = useCallback(async (s, showSpinner) => {
+      if (showSpinner) setRefreshing(true);
+      try {
+        const remote = await fetchRemote(s.appUrl, s.code);
+        setData({ ...emptyData, ...remote });
+        setInitError("");
+      } catch (e) {
+        setInitError(
+          e.message === "unauthorized" ? "Codice d'accesso non corretto." : "Non riesco a raggiungere il tuo foglio Google in questo momento."
+        );
+      } finally {
+        if (showSpinner) setRefreshing(false);
+      }
+    }, []);
+    useEffect(() => {
+      if (settings) loadFromRemote(settings, false);
+    }, [settings, loadFromRemote]);
+    useEffect(() => {
+      function onFocus() {
+        if (settingsRef.current) loadFromRemote(settingsRef.current, true);
+      }
+      window.addEventListener("focus", onFocus);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") onFocus();
+      });
+      return () => window.removeEventListener("focus", onFocus);
+    }, [loadFromRemote]);
+    async function connect() {
+      const cleanUrl = setupUrl.trim();
+      const cleanCode = setupCode.trim();
+      if (!cleanUrl || !cleanCode) return;
+      setConnecting(true);
       setInitError("");
-    } catch (e) {
-      setInitError(
-        e.message === "unauthorized"
-          ? "Codice d'accesso non corretto."
-          : "Non riesco a raggiungere il tuo foglio Google in questo momento."
-      );
-    } finally {
-      if (showSpinner) setRefreshing(false);
+      try {
+        await fetchRemote(cleanUrl, cleanCode);
+        const s = { appUrl: cleanUrl, code: cleanCode };
+        saveSettings(s);
+        settingsRef.current = s;
+        setSettings(s);
+      } catch (e) {
+        setInitError(
+          e.message === "unauthorized" ? "Codice d'accesso non corretto." : "Non riesco a collegarmi con questo link. Controlla di averlo copiato per intero."
+        );
+      } finally {
+        setConnecting(false);
+      }
     }
-  }, []);
-
-  useEffect(() => {
-    if (settings) loadFromRemote(settings, false);
-  }, [settings, loadFromRemote]);
-
-  useEffect(() => {
-    function onFocus() {
-      if (settingsRef.current) loadFromRemote(settingsRef.current, true);
+    function disconnect() {
+      try {
+        window.localStorage.removeItem(SETTINGS_KEY);
+      } catch (e) {
+      }
+      settingsRef.current = null;
+      setSettings(null);
+      setData(emptyData);
+      setSetupUrl("");
+      setSetupCode("");
     }
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") onFocus();
-    });
-    return () => window.removeEventListener("focus", onFocus);
-  }, [loadFromRemote]);
-
-  async function connect() {
-    const cleanUrl = setupUrl.trim();
-    const cleanCode = setupCode.trim();
-    if (!cleanUrl || !cleanCode) return;
-    setConnecting(true);
-    setInitError("");
-    try {
-      await fetchRemote(cleanUrl, cleanCode);
-      const s = { appUrl: cleanUrl, code: cleanCode };
-      saveSettings(s);
-      settingsRef.current = s;
-      setSettings(s);
-    } catch (e) {
-      setInitError(
-        e.message === "unauthorized"
-          ? "Codice d'accesso non corretto."
-          : "Non riesco a collegarmi con questo link. Controlla di averlo copiato per intero."
-      );
-    } finally {
-      setConnecting(false);
+    const persist = useCallback(async (next) => {
+      setData(next);
+      const s = settingsRef.current;
+      if (!s) {
+        setSaveError(true);
+        return;
+      }
+      try {
+        await saveRemote(s.appUrl, s.code, next);
+        setSaveError(false);
+      } catch (e) {
+        setSaveError(true);
+      }
+    }, []);
+    function burstConfetti(big) {
+      const cols = ["#F5B301", "#FF6F91", "#2BB8AE", "#8B6FE8", "#FF6B4A"];
+      const count = big ? 70 : 30;
+      const pieces = Array.from({ length: count }).map(() => ({
+        key: uid(),
+        left: Math.random() * 100,
+        size: 6 + Math.random() * 7,
+        color: cols[Math.floor(Math.random() * cols.length)],
+        rotate: Math.random() * 360,
+        duration: 1.6 + Math.random() * 1.2,
+        delay: Math.random() * 0.3,
+        round: Math.random() > 0.5
+      }));
+      setConfetti(pieces);
+      setTimeout(() => setConfetti([]), 3e3);
     }
-  }
-
-  function disconnect() {
-    try { window.localStorage.removeItem(SETTINGS_KEY); } catch (e) {}
-    settingsRef.current = null;
-    setSettings(null);
-    setData(emptyData);
-    setSetupUrl("");
-    setSetupCode("");
-  }
-
-  const persist = useCallback(async (next) => {
-    setData(next);
-    const s = settingsRef.current;
-    if (!s) { setSaveError(true); return; }
-    try {
-      await saveRemote(s.appUrl, s.code, next);
-      setSaveError(false);
-    } catch (e) {
-      setSaveError(true);
+    function addChart() {
+      if (!prizeName.trim()) return;
+      const chart = {
+        id: uid(),
+        prize: prizeName.trim(),
+        color: prizeColor,
+        cells: makeCells(prizeStars),
+        createdAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      persist({ ...dataRef.current, charts: [chart, ...dataRef.current.charts] });
+      setPrizeName("");
+      setPrizeStars(1);
+      setShowForm(false);
     }
-  }, []);
-
-  function burstConfetti(big) {
-    const cols = ["#F5B301", "#FF6F91", "#2BB8AE", "#8B6FE8", "#FF6B4A"];
-    const count = big ? 70 : 30;
-    const pieces = Array.from({ length: count }).map(() => ({
-      key: uid(),
-      left: Math.random() * 100,
-      size: 6 + Math.random() * 7,
-      color: cols[Math.floor(Math.random() * cols.length)],
-      rotate: Math.random() * 360,
-      duration: 1.6 + Math.random() * 1.2,
-      delay: Math.random() * 0.3,
-      round: Math.random() > 0.5,
-    }));
-    setConfetti(pieces);
-    setTimeout(() => setConfetti([]), 3000);
+    function deleteChart(id) {
+      persist({ ...dataRef.current, charts: dataRef.current.charts.filter((c) => c.id !== id) });
+    }
+    function renamePrize(chartId, text) {
+      const d = dataRef.current;
+      setData({ ...d, charts: d.charts.map((c) => c.id === chartId ? { ...c, prize: text } : c) });
+    }
+    function commitPrizeName(chartId, text) {
+      persist({ ...dataRef.current, charts: dataRef.current.charts.map((c) => c.id === chartId ? { ...c, prize: text } : c) });
+    }
+    function addCell(chartId) {
+      const d = dataRef.current;
+      persist({ ...d, charts: d.charts.map((c) => c.id === chartId ? { ...c, cells: [...c.cells, ...makeCells(1)] } : c) });
+    }
+    function removeCell(chartId, cellId) {
+      const d = dataRef.current;
+      persist({ ...d, charts: d.charts.map((c) => c.id === chartId ? { ...c, cells: c.cells.filter((cell) => cell.id !== cellId) } : c) });
+    }
+    function updateCellTask(chartId, cellId, text) {
+      const d = dataRef.current;
+      const charts = d.charts.map((c) => {
+        if (c.id !== chartId) return c;
+        return { ...c, cells: c.cells.map((cell) => cell.id === cellId ? { ...cell, task: text } : cell) };
+      });
+      setData({ ...d, charts });
+    }
+    function commitCellTask(chartId, cellId, text) {
+      persist({
+        ...dataRef.current,
+        charts: dataRef.current.charts.map(
+          (c) => c.id !== chartId ? c : { ...c, cells: c.cells.map((cell) => cell.id === cellId ? { ...cell, task: text } : cell) }
+        )
+      });
+    }
+    function toggleCell(chart, cell) {
+      if (!cell.task.trim()) return;
+      const nowDone = !cell.done;
+      const charts = dataRef.current.charts.map((c) => {
+        if (c.id !== chart.id) return c;
+        return { ...c, cells: c.cells.map((cl) => cl.id === cell.id ? { ...cl, done: nowDone } : cl) };
+      });
+      if (nowDone) burstConfetti(false);
+      persist({ ...dataRef.current, charts });
+    }
+    function claimChart(chart) {
+      burstConfetti(true);
+      const histEntry = {
+        id: uid(),
+        prize: chart.prize,
+        target: chart.cells.length,
+        color: chart.color,
+        completedAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      persist({
+        ...dataRef.current,
+        charts: dataRef.current.charts.filter((c) => c.id !== chart.id),
+        history: [histEntry, ...dataRef.current.history]
+      });
+    }
+    function deleteHistoryEntry(id) {
+      persist({ ...dataRef.current, history: dataRef.current.history.filter((h) => h.id !== id) });
+    }
+    const fontStack = "'Baloo 2', sans-serif";
+    if (!settingsLoaded) {
+      return /* @__PURE__ */ React.createElement("div", { style: { height: "100vh" } });
+    }
+    if (!settings) {
+      return /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 } }, /* @__PURE__ */ React.createElement("div", { style: { background: "#fff", borderRadius: 20, padding: 24, maxWidth: 380, width: "100%", boxShadow: "0 4px 0 rgba(74,63,53,0.08)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: fontStack, fontWeight: 800, fontSize: 20, textAlign: "center", marginBottom: 4 } }, "\u2B50 La nostra Star Chart"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, opacity: 0.7, textAlign: "center", marginBottom: 18 } }, "Collegati al vostro foglio Google condiviso"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 600, marginBottom: 4 } }, "Link della web app"), /* @__PURE__ */ React.createElement("input", { value: setupUrl, onChange: (e) => setSetupUrl(e.target.value), placeholder: "https://script.google.com/macros/s/.../exec", style: inputStyle }), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 600, margin: "12px 0 4px" } }, "Codice d'accesso"), /* @__PURE__ */ React.createElement("input", { value: setupCode, onChange: (e) => setSetupCode(e.target.value), type: "password", placeholder: "Il vostro codice segreto", style: inputStyle }), initError && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, fontSize: 12, color: "#C0392B" } }, initError), /* @__PURE__ */ React.createElement("button", { onClick: connect, disabled: connecting || !setupUrl.trim() || !setupCode.trim(), style: { ...primaryBtn, opacity: connecting ? 0.6 : 1 } }, connecting ? "Connessione..." : "Entra")));
+    }
+    return /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", paddingBottom: 40 } }, /* @__PURE__ */ React.createElement(Confetti, { pieces: confetti }), /* @__PURE__ */ React.createElement("div", { style: { padding: "20px 16px 10px", textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: fontStack, fontWeight: 800, fontSize: 22 } }, "\u2B50 La nostra Star Chart"), initError && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, fontSize: 12, color: "#C0392B", background: "#FDEDEA", borderRadius: 10, padding: "8px 12px" } }, initError), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, display: "flex", justifyContent: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => settings && loadFromRemote(settings, true), style: { background: "#fff", color: "#4A3F35", border: "2px solid #FFE1A8", borderRadius: 10, padding: "6px 12px", fontFamily: fontStack, fontWeight: 700, fontSize: 12, cursor: "pointer" } }, refreshing ? "Aggiorno\u2026" : "\u21BB Aggiorna"), /* @__PURE__ */ React.createElement("button", { onClick: disconnect, style: { background: "#F5F0E6", color: "#A8998A", border: "none", borderRadius: 10, padding: "6px 12px", fontFamily: fontStack, fontWeight: 700, fontSize: 12, cursor: "pointer" } }, "Disconnetti")), saveError && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, fontSize: 12, color: "#C0392B" } }, "Non sono riuscito a salvare, riprova.")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "center", gap: 6, padding: "10px 16px 16px" } }, [{ id: "corso", label: "In corso" }, { id: "storico", label: "Storico" }].map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => setTab(t.id), style: {
+      padding: "8px 16px",
+      borderRadius: 999,
+      border: "none",
+      fontFamily: fontStack,
+      fontWeight: 600,
+      fontSize: 14,
+      cursor: "pointer",
+      background: tab === t.id ? "#4A3F35" : "#fff",
+      color: tab === t.id ? "#FFF7EA" : "#4A3F35",
+      boxShadow: "0 2px 0 rgba(74,63,53,0.1)"
+    } }, t.id === "storico" ? "\u{1F553} " : "", t.label))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0 16px", maxWidth: 480, margin: "0 auto" } }, tab === "corso" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 14 } }, data.charts.length === 0 && !showForm && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", opacity: 0.6, padding: "24px 8px", fontSize: 14 } }, "Nessun premio impostato. Crea il primo e assegna le stelline ai compiti!"), data.charts.map((chart) => {
+      const hex = colorOf(chart.color);
+      const doneCount = chart.cells.filter((c) => c.done).length;
+      const complete = chart.cells.length > 0 && doneCount === chart.cells.length;
+      return /* @__PURE__ */ React.createElement("div", { key: chart.id, style: { background: "#fff", borderRadius: 18, padding: 16, boxShadow: "0 4px 0 rgba(74,63,53,0.06)", border: `2px solid ${hex}22` } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          value: chart.prize,
+          onChange: (e) => renamePrize(chart.id, e.target.value),
+          onBlur: (e) => commitPrizeName(chart.id, e.target.value),
+          style: { width: "100%", border: "none", background: "transparent", padding: 0, fontFamily: fontStack, fontWeight: 700, fontSize: 16, color: "#4A3F35", outline: "none" }
+        }
+      ), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, opacity: 0.6, marginTop: 2 } }, doneCount, "/", chart.cells.length, " stelline")), /* @__PURE__ */ React.createElement("button", { onClick: () => deleteChart(chart.id), style: { background: "#F5F0E6", color: "#A8998A", border: "none", borderRadius: 10, width: 34, height: 34, cursor: "pointer" }, "aria-label": "Elimina premio" }, "\u{1F5D1}")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8, marginTop: 12 } }, chart.cells.map((cell, idx) => /* @__PURE__ */ React.createElement("div", { key: cell.id, style: { display: "flex", alignItems: "center", gap: 10, background: cell.done ? hex + "14" : "#FBF8F1", borderRadius: 12, padding: "8px 10px" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => toggleCell(chart, cell), disabled: !cell.task.trim(), style: { background: "none", border: "none", padding: 0, cursor: cell.task.trim() ? "pointer" : "not-allowed", flexShrink: 0 }, "aria-label": cell.done ? "Segna come da fare" : "Segna come fatta" }, /* @__PURE__ */ React.createElement(StarIcon, { done: cell.done, hex })), /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          value: cell.task,
+          onChange: (e) => updateCellTask(chart.id, cell.id, e.target.value),
+          onBlur: (e) => commitCellTask(chart.id, cell.id, e.target.value),
+          disabled: cell.done,
+          placeholder: `Compito per la stellina ${idx + 1}`,
+          style: { flex: 1, minWidth: 0, border: "none", background: "transparent", fontFamily: "Nunito, sans-serif", fontSize: 14, fontWeight: cell.done ? 600 : 400, textDecoration: cell.done ? "line-through" : "none", opacity: cell.done ? 0.65 : 1, outline: "none", color: "#4A3F35" }
+        }
+      ), /* @__PURE__ */ React.createElement("button", { onClick: () => removeCell(chart.id, cell.id), style: { background: "none", border: "none", color: "#C7B9A3", cursor: "pointer", flexShrink: 0, padding: 2 }, "aria-label": "Rimuovi questa stellina" }, "\u2715")))), /* @__PURE__ */ React.createElement("button", { onClick: () => addCell(chart.id), style: { marginTop: 8, width: "100%", padding: "9px 0", borderRadius: 12, border: `2px dashed ${hex}55`, background: "transparent", color: "#4A3F35", fontFamily: fontStack, fontWeight: 600, fontSize: 13, cursor: "pointer" } }, "+ Aggiungi stellina"), complete && /* @__PURE__ */ React.createElement("button", { onClick: () => claimChart(chart), style: { marginTop: 14, width: "100%", padding: "12px 0", borderRadius: 14, border: "none", background: hex, color: "#fff", fontFamily: fontStack, fontWeight: 700, fontSize: 15, cursor: "pointer" } }, "\u{1F389} Premio conquistato! Archivia"));
+    }), showForm ? /* @__PURE__ */ React.createElement("div", { style: { background: "#fff", borderRadius: 18, padding: 16, boxShadow: "0 4px 0 rgba(74,63,53,0.06)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: fontStack, fontWeight: 700 } }, "Nuovo premio"), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowForm(false), style: { border: "none", background: "none", cursor: "pointer" } }, "\u2715")), /* @__PURE__ */ React.createElement("input", { value: prizeName, onChange: (e) => setPrizeName(e.target.value), placeholder: "Es. Serata al cinema", style: inputStyle }), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, fontSize: 13, fontWeight: 600, opacity: 0.7 } }, "Quante stelline servono?"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginTop: 6 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setPrizeStars((s) => Math.max(1, s - 1)), style: stepperBtn }, "\u2013"), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: fontStack, fontWeight: 700, fontSize: 18, minWidth: 24, textAlign: "center" } }, prizeStars), /* @__PURE__ */ React.createElement("button", { onClick: () => setPrizeStars((s) => Math.min(30, s + 1)), style: stepperBtn }, "+")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, fontSize: 13, fontWeight: 600, opacity: 0.7 } }, "Colore"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" } }, COLORS.map((c) => /* @__PURE__ */ React.createElement("button", { key: c.id, onClick: () => setPrizeColor(c.id), style: { width: 32, height: 32, borderRadius: "50%", background: c.hex, border: prizeColor === c.id ? "3px solid #4A3F35" : "3px solid transparent", cursor: "pointer" }, "aria-label": c.label }))), /* @__PURE__ */ React.createElement("button", { onClick: addChart, style: primaryBtn }, "Crea premio")) : /* @__PURE__ */ React.createElement("button", { onClick: () => setShowForm(true), style: dashedAddBtn }, "+ Premio")), tab === "storico" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, data.history.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", opacity: 0.6, padding: "24px 8px", fontSize: 14 } }, "Lo storico \xE8 vuoto. Completa tutte le stelline di un premio per vederlo qui!"), data.history.map((h) => {
+      const hex = colorOf(h.color);
+      return /* @__PURE__ */ React.createElement("div", { key: h.id, style: { background: "#fff", borderRadius: 14, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10, boxShadow: "0 2px 0 rgba(74,63,53,0.05)" } }, /* @__PURE__ */ React.createElement("div", { style: { width: 32, height: 32, borderRadius: 10, background: hex + "22", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 } }, "\u2B50"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 14 } }, h.prize), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, opacity: 0.55 } }, formatDate(h.completedAt))), /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 13, color: hex } }, h.target, " \u2B50"), /* @__PURE__ */ React.createElement("button", { onClick: () => deleteHistoryEntry(h.id), style: { background: "#F5F0E6", color: "#A8998A", border: "none", borderRadius: 10, width: 32, height: 32, cursor: "pointer", flexShrink: 0 }, "aria-label": "Elimina dallo storico" }, "\u{1F5D1}"));
+    }))));
   }
+  const inputStyle = { width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 12, border: "2px solid #F0E8D8", fontFamily: "Nunito, sans-serif", fontSize: 14, outline: "none" };
+  const stepperBtn = { width: 34, height: 34, borderRadius: 10, border: "none", background: "#F5F0E6", fontSize: 18, fontWeight: 700, cursor: "pointer", color: "#4A3F35" };
+  const primaryBtn = { marginTop: 16, width: "100%", padding: "12px 0", borderRadius: 14, border: "none", background: "#4A3F35", color: "#FFF7EA", fontFamily: "'Baloo 2', sans-serif", fontWeight: 700, fontSize: 15, cursor: "pointer" };
+  const dashedAddBtn = { width: "100%", padding: "13px 0", borderRadius: 16, border: "2px dashed #E3D6B8", background: "transparent", color: "#4A3F35", fontFamily: "'Baloo 2', sans-serif", fontWeight: 700, fontSize: 15, cursor: "pointer" };
+  const root = ReactDOM.createRoot(document.getElementById("root"));
+  root.render(/* @__PURE__ */ React.createElement(App, null));
+})();
 
-  function addChart() {
-    if (!prizeName.trim()) return;
-    const chart = {
-      id: uid(),
-      prize: prizeName.trim(),
-      color: prizeColor,
-      cells: makeCells(prizeStars),
-      createdAt: new Date().toISOString(),
-    };
-    persist({ ...dataRef.current, charts: [chart, ...dataRef.current.charts] });
-    setPrizeName("");
-    setPrizeStars(1);
-    setShowForm(false);
-  }
-
-  function deleteChart(id) {
-    persist({ ...dataRef.current, charts: dataRef.current.charts.filter((c) => c.id !== id) });
-  }
-
-  function renamePrize(chartId, text) {
-    const d = dataRef.current;
-    setData({ ...d, charts: d.charts.map((c) => (c.id === chartId ? { ...c, prize: text } : c)) });
-  }
-  function commitPrizeName(chartId, text) {
-    persist({ ...dataRef.current, charts: dataRef.current.charts.map((c) => (c.id === chartId ? { ...c, prize: text } : c)) });
-  }
-
-  function addCell(chartId) {
-    const d = dataRef.current;
-    persist({ ...d, charts: d.charts.map((c) => (c.id === chartId ? { ...c, cells: [...c.cells, ...makeCells(1)] } : c)) });
-  }
-  function removeCell(chartId, cellId) {
-    const d = dataRef.current;
-    persist({ ...d, charts: d.charts.map((c) => (c.id === chartId ? { ...c, cells: c.cells.filter((cell) => cell.id !== cellId) } : c)) });
-  }
-
-  function updateCellTask(chartId, cellId, text) {
-    const d = dataRef.current;
-    const charts = d.charts.map((c) => {
-      if (c.id !== chartId) return c;
-      return { ...c, cells: c.cells.map((cell) => (cell.id === cellId ? { ...cell, task: text } : cell)) };
-    });
-    setData({ ...d, charts });
-  }
-  function commitCellTask(chartId, cellId, text) {
-    persist({
-      ...dataRef.current,
-      charts: dataRef.current.charts.map((c) =>
-        c.id !== chartId ? c : { ...c, cells: c.cells.map((cell) => (cell.id === cellId ? { ...cell, task: text } : cell)) }
-      ),
-    });
-  }
-
-  function toggleCell(chart, cell) {
-    if (!cell.task.trim()) return;
-    const nowDone = !cell.done;
-    const charts = dataRef.current.charts.map((c) => {
-      if (c.id !== chart.id) return c;
-      return { ...c, cells: c.cells.map((cl) => (cl.id === cell.id ? { ...cl, done: nowDone } : cl)) };
-    });
-    if (nowDone) burstConfetti(false);
-    persist({ ...dataRef.current, charts });
-  }
-
-  function claimChart(chart) {
-    burstConfetti(true);
-    const histEntry = {
-      id: uid(),
-      prize: chart.prize,
-      target: chart.cells.length,
-      color: chart.color,
-      completedAt: new Date().toISOString(),
-    };
-    persist({
-      ...dataRef.current,
-      charts: dataRef.current.charts.filter((c) => c.id !== chart.id),
-      history: [histEntry, ...dataRef.current.history],
-    });
-  }
-
-  function deleteHistoryEntry(id) {
-    persist({ ...dataRef.current, history: dataRef.current.history.filter((h) => h.id !== id) });
-  }
-
-  const fontStack = "'Baloo 2', sans-serif";
-
-  if (!settingsLoaded) {
-    return <div style={{ height: "100vh" }} />;
-  }
-
-  if (!settings) {
-    return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-        <div style={{ background: "#fff", borderRadius: 20, padding: 24, maxWidth: 380, width: "100%", boxShadow: "0 4px 0 rgba(74,63,53,0.08)" }}>
-          <div style={{ fontFamily: fontStack, fontWeight: 800, fontSize: 20, textAlign: "center", marginBottom: 4 }}>⭐ La nostra Star Chart</div>
-          <div style={{ fontSize: 13, opacity: 0.7, textAlign: "center", marginBottom: 18 }}>Collegati al vostro foglio Google condiviso</div>
-          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Link della web app</div>
-          <input value={setupUrl} onChange={(e) => setSetupUrl(e.target.value)} placeholder="https://script.google.com/macros/s/.../exec" style={inputStyle} />
-          <div style={{ fontSize: 13, fontWeight: 600, margin: "12px 0 4px" }}>Codice d'accesso</div>
-          <input value={setupCode} onChange={(e) => setSetupCode(e.target.value)} type="password" placeholder="Il vostro codice segreto" style={inputStyle} />
-          {initError && <div style={{ marginTop: 10, fontSize: 12, color: "#C0392B" }}>{initError}</div>}
-          <button onClick={connect} disabled={connecting || !setupUrl.trim() || !setupCode.trim()} style={{ ...primaryBtn, opacity: connecting ? 0.6 : 1 }}>
-            {connecting ? "Connessione..." : "Entra"}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ minHeight: "100vh", paddingBottom: 40 }}>
-      <Confetti pieces={confetti} />
-      <div style={{ padding: "20px 16px 10px", textAlign: "center" }}>
-        <div style={{ fontFamily: fontStack, fontWeight: 800, fontSize: 22 }}>⭐ La nostra Star Chart</div>
-        {initError && (
-          <div style={{ marginTop: 10, fontSize: 12, color: "#C0392B", background: "#FDEDEA", borderRadius: 10, padding: "8px 12px" }}>{initError}</div>
-        )}
-        <div style={{ marginTop: 12, display: "flex", justifyContent: "center", gap: 8 }}>
-          <button onClick={() => settings && loadFromRemote(settings, true)} style={{ background: "#fff", color: "#4A3F35", border: "2px solid #FFE1A8", borderRadius: 10, padding: "6px 12px", fontFamily: fontStack, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
-            {refreshing ? "Aggiorno…" : "↻ Aggiorna"}
-          </button>
-          <button onClick={disconnect} style={{ background: "#F5F0E6", color: "#A8998A", border: "none", borderRadius: 10, padding: "6px 12px", fontFamily: fontStack, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
-            Disconnetti
-          </button>
-        </div>
-        {saveError && <div style={{ marginTop: 8, fontSize: 12, color: "#C0392B" }}>Non sono riuscito a salvare, riprova.</div>}
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "center", gap: 6, padding: "10px 16px 16px" }}>
-        {[{ id: "corso", label: "In corso" }, { id: "storico", label: "Storico" }].map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} style={{
-            padding: "8px 16px", borderRadius: 999, border: "none", fontFamily: fontStack, fontWeight: 600, fontSize: 14, cursor: "pointer",
-            background: tab === t.id ? "#4A3F35" : "#fff", color: tab === t.id ? "#FFF7EA" : "#4A3F35", boxShadow: "0 2px 0 rgba(74,63,53,0.1)",
-          }}>
-            {t.id === "storico" ? "🕓 " : ""}{t.label}
-          </button>
-        ))}
-      </div>
-
-      <div style={{ padding: "0 16px", maxWidth: 480, margin: "0 auto" }}>
-        {tab === "corso" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {data.charts.length === 0 && !showForm && (
-              <div style={{ textAlign: "center", opacity: 0.6, padding: "24px 8px", fontSize: 14 }}>
-                Nessun premio impostato. Crea il primo e assegna le stelline ai compiti!
-              </div>
-            )}
-            {data.charts.map((chart) => {
-              const hex = colorOf(chart.color);
-              const doneCount = chart.cells.filter((c) => c.done).length;
-              const complete = chart.cells.length > 0 && doneCount === chart.cells.length;
-              return (
-                <div key={chart.id} style={{ background: "#fff", borderRadius: 18, padding: 16, boxShadow: "0 4px 0 rgba(74,63,53,0.06)", border: `2px solid ${hex}22` }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <input
-                        value={chart.prize}
-                        onChange={(e) => renamePrize(chart.id, e.target.value)}
-                        onBlur={(e) => commitPrizeName(chart.id, e.target.value)}
-                        style={{ width: "100%", border: "none", background: "transparent", padding: 0, fontFamily: fontStack, fontWeight: 700, fontSize: 16, color: "#4A3F35", outline: "none" }}
-                      />
-                      <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2 }}>{doneCount}/{chart.cells.length} stelline</div>
-                    </div>
-                    <button onClick={() => deleteChart(chart.id)} style={{ background: "#F5F0E6", color: "#A8998A", border: "none", borderRadius: 10, width: 34, height: 34, cursor: "pointer" }} aria-label="Elimina premio">🗑</button>
-                  </div>
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
-                    {chart.cells.map((cell, idx) => (
-                      <div key={cell.id} style={{ display: "flex", alignItems: "center", gap: 10, background: cell.done ? hex + "14" : "#FBF8F1", borderRadius: 12, padding: "8px 10px" }}>
-                        <button onClick={() => toggleCell(chart, cell)} disabled={!cell.task.trim()} style={{ background: "none", border: "none", padding: 0, cursor: cell.task.trim() ? "pointer" : "not-allowed", flexShrink: 0 }} aria-label={cell.done ? "Segna come da fare" : "Segna come fatta"}>
-                          <StarIcon done={cell.done} hex={hex} />
-                        </button>
-                        <input
-                          value={cell.task}
-                          onChange={(e) => updateCellTask(chart.id, cell.id, e.target.value)}
-                          onBlur={(e) => commitCellTask(chart.id, cell.id, e.target.value)}
-                          disabled={cell.done}
-                          placeholder={`Compito per la stellina ${idx + 1}`}
-                          style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", fontFamily: "Nunito, sans-serif", fontSize: 14, fontWeight: cell.done ? 600 : 400, textDecoration: cell.done ? "line-through" : "none", opacity: cell.done ? 0.65 : 1, outline: "none", color: "#4A3F35" }}
-                        />
-                        <button onClick={() => removeCell(chart.id, cell.id)} style={{ background: "none", border: "none", color: "#C7B9A3", cursor: "pointer", flexShrink: 0, padding: 2 }} aria-label="Rimuovi questa stellina">✕</button>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button onClick={() => addCell(chart.id)} style={{ marginTop: 8, width: "100%", padding: "9px 0", borderRadius: 12, border: `2px dashed ${hex}55`, background: "transparent", color: "#4A3F35", fontFamily: fontStack, fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
-                    + Aggiungi stellina
-                  </button>
-
-                  {complete && (
-                    <button onClick={() => claimChart(chart)} style={{ marginTop: 14, width: "100%", padding: "12px 0", borderRadius: 14, border: "none", background: hex, color: "#fff", fontFamily: fontStack, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
-                      🎉 Premio conquistato! Archivia
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-
-            {showForm ? (
-              <div style={{ background: "#fff", borderRadius: 18, padding: 16, boxShadow: "0 4px 0 rgba(74,63,53,0.06)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                  <div style={{ fontFamily: fontStack, fontWeight: 700 }}>Nuovo premio</div>
-                  <button onClick={() => setShowForm(false)} style={{ border: "none", background: "none", cursor: "pointer" }}>✕</button>
-                </div>
-                <input value={prizeName} onChange={(e) => setPrizeName(e.target.value)} placeholder="Es. Serata al cinema" style={inputStyle} />
-                <div style={{ marginTop: 12, fontSize: 13, fontWeight: 600, opacity: 0.7 }}>Quante stelline servono?</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6 }}>
-                  <button onClick={() => setPrizeStars((s) => Math.max(1, s - 1))} style={stepperBtn}>–</button>
-                  <div style={{ fontFamily: fontStack, fontWeight: 700, fontSize: 18, minWidth: 24, textAlign: "center" }}>{prizeStars}</div>
-                  <button onClick={() => setPrizeStars((s) => Math.min(30, s + 1))} style={stepperBtn}>+</button>
-                </div>
-                <div style={{ marginTop: 12, fontSize: 13, fontWeight: 600, opacity: 0.7 }}>Colore</div>
-                <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
-                  {COLORS.map((c) => (
-                    <button key={c.id} onClick={() => setPrizeColor(c.id)} style={{ width: 32, height: 32, borderRadius: "50%", background: c.hex, border: prizeColor === c.id ? "3px solid #4A3F35" : "3px solid transparent", cursor: "pointer" }} aria-label={c.label} />
-                  ))}
-                </div>
-                <button onClick={addChart} style={primaryBtn}>Crea premio</button>
-              </div>
-            ) : (
-              <button onClick={() => setShowForm(true)} style={dashedAddBtn}>+ Premio</button>
-            )}
-          </div>
-        )}
-
-        {tab === "storico" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {data.history.length === 0 && (
-              <div style={{ textAlign: "center", opacity: 0.6, padding: "24px 8px", fontSize: 14 }}>Lo storico è vuoto. Completa tutte le stelline di un premio per vederlo qui!</div>
-            )}
-            {data.history.map((h) => {
-              const hex = colorOf(h.color);
-              return (
-                <div key={h.id} style={{ background: "#fff", borderRadius: 14, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10, boxShadow: "0 2px 0 rgba(74,63,53,0.05)" }}>
-                  <div style={{ width: 32, height: 32, borderRadius: 10, background: hex + "22", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>⭐</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>{h.prize}</div>
-                    <div style={{ fontSize: 11, opacity: 0.55 }}>{formatDate(h.completedAt)}</div>
-                  </div>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: hex }}>{h.target} ⭐</div>
-                  <button onClick={() => deleteHistoryEntry(h.id)} style={{ background: "#F5F0E6", color: "#A8998A", border: "none", borderRadius: 10, width: 32, height: 32, cursor: "pointer", flexShrink: 0 }} aria-label="Elimina dallo storico">🗑</button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-const inputStyle = { width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 12, border: "2px solid #F0E8D8", fontFamily: "Nunito, sans-serif", fontSize: 14, outline: "none" };
-const stepperBtn = { width: 34, height: 34, borderRadius: 10, border: "none", background: "#F5F0E6", fontSize: 18, fontWeight: 700, cursor: "pointer", color: "#4A3F35" };
-const primaryBtn = { marginTop: 16, width: "100%", padding: "12px 0", borderRadius: 14, border: "none", background: "#4A3F35", color: "#FFF7EA", fontFamily: "'Baloo 2', sans-serif", fontWeight: 700, fontSize: 15, cursor: "pointer" };
-const dashedAddBtn = { width: "100%", padding: "13px 0", borderRadius: 16, border: "2px dashed #E3D6B8", background: "transparent", color: "#4A3F35", fontFamily: "'Baloo 2', sans-serif", fontWeight: 700, fontSize: 15, cursor: "pointer" };
-
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(<App />);
 </script>
 </body>
 </html>
