@@ -329,12 +329,12 @@
       background: tab === t.id ? "#4A3F35" : "#fff",
       color: tab === t.id ? "#FFF7EA" : "#4A3F35",
       boxShadow: "0 2px 0 rgba(74,63,53,0.1)"
-    } }, t.id === "storico" ? "\u{1F553} " : "", t.label))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0 20px", maxWidth: 1040, margin: "0 auto", boxSizing: "border-box" } }, tab === "corso" && /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: 20, alignItems: "start" } }, data.charts.length === 0 && !showForm && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", opacity: 0.6, padding: "24px 8px", fontSize: "clamp(16px, 1.8vw, 18px)", gridColumn: "1 / -1" } }, "Nessun premio impostato. Crea il primo e assegna le stelline ai compiti!"), data.charts.map((chart) => {
+    } }, t.id === "storico" ? "\u{1F553} " : "", t.label))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0 20px", maxWidth: 1040, margin: "0 auto", boxSizing: "border-box" } }, tab === "corso" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 20, alignItems: "flex-start" } }, data.charts.length === 0 && !showForm && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", opacity: 0.6, padding: "24px 8px", fontSize: "clamp(16px, 1.8vw, 18px)", gridColumn: "1 / -1" } }, "Nessun premio impostato. Crea il primo e assegna le stelline ai compiti!"), data.charts.map((chart) => {
       const hex = colorOf(chart.color);
       const totalStars = chart.cells.reduce((sum, c) => sum + (c.stars || 1), 0);
       const doneCount = chart.cells.filter((c) => c.done).reduce((sum, c) => sum + (c.stars || 1), 0);
       const complete = chart.cells.length > 0 && doneCount === totalStars;
-      return /* @__PURE__ */ React.createElement("div", { key: chart.id, style: { background: "#fff", borderRadius: 18, padding: 16, boxShadow: "0 4px 0 rgba(74,63,53,0.06)", border: `2px solid ${hex}22` } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement(
+      return /* @__PURE__ */ React.createElement("div", { key: chart.id, style: { background: "#fff", borderRadius: 18, padding: 16, boxShadow: "0 4px 0 rgba(74,63,53,0.06)", border: `2px solid ${hex}22`, flex: "1 1 380px", maxWidth: 480, width: "100%", boxSizing: "border-box" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement(
         "input",
         {
           value: chart.prize,
